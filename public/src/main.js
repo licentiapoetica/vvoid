@@ -402,9 +402,15 @@ const voice = new VoidVoice({ world, notice: () => hook("notice"), textEl: $("vo
   }
   show(stored("settingsTab", "graphics"));
 }
-// the screen: chosen on the settings' graphics page, remembered
+// the screen: chosen on the settings' graphics page, remembered. A link may bring one (?screen=<name>: a
+// plugin's own links carry the screen they were shared through, see vvoid.screen below): seen through it this
+// visit, yours still remembered (a reload, or one chosen, and it is yours again); out of the address bar once taken.
+let screenNow;
 {
-  let chosen = stored("screen", "none");
+  const url = new URL(location.href), sent = url.searchParams.get("screen");
+  if (url.searchParams.has("screen")) { url.searchParams.delete("screen"); history.replaceState(history.state, "", url); }
+  let chosen = SCREENS.includes(sent) ? sent : stored("screen", "none");
+  screenNow = () => chosen;
   const row = $("gScreen"), buttons = SCREENS.map((name) => {
     const b = Object.assign(document.createElement("button"), { textContent: name });
     b.onclick = () => { chosen = name; store("screen", name); show(); };
@@ -2080,6 +2086,9 @@ window.vvoid = {
   // Others kept out of sight: a plugin's own moment that wants you alone in it (a song, played or
   // watched), asked by whatever draws the other travellers (a plugin)
   alone: () => !!hook("alone"),
+  // The glass the void is seen through now (see screen.js), for a plugin's links to carry as ?screen=<name>
+  // ("none": nothing to carry)
+  get screen() { return screenNow(); },
 };
 
 window.vvoid.locks = locks;
