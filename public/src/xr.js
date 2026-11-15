@@ -70,10 +70,16 @@ export class VoidXR {
     xr.enabled = true;
     xr.cameraAutoUpdate = false; // (the eyes are put in the world here: see render)
     xr.setReferenceSpaceType("local-floor");
-    xr.setFramebufferScaleFactor(this.settings.sharpness);
+    // (where three.js draws into a projection layer, a Chromium other than a standalone headset's own browser (a
+    // Steam Frame's) hands it a picture of another size than the layer says when the layer is scaled: every draw
+    // refused, all black. There the layer stays whole, and the sharpness is asked of each eye's view instead (see
+    // scaleViews), where that can be asked)
+    const whole = LAYERED && !standalone();
+    xr.setFramebufferScaleFactor(whole ? 1 : this.settings.sharpness);
+    viewSharp = whole && VIEW_SCALE ? this.settings.sharpness : 1;
     session.addEventListener("end", () => {
       this.session = null;
-      viewScale = viewScaled = 1;
+      viewScale = viewScaled = viewSharp = 1;
       xr.enabled = false;
       xr.cameraAutoUpdate = true;
       this.depth = [0, 0];
@@ -310,15 +316,16 @@ export class VoidXR {
 // the frame, before it asks where in the picture each is drawn (the headset gives a smaller part then). Put
 // in once, the first time the headset is put on.
 const VIEW_SCALE = typeof XRView !== "undefined" && "requestViewportScale" in XRView.prototype;
+const LAYERED = typeof XRWebGLBinding !== "undefined" && "createProjectionLayer" in XRWebGLBinding.prototype; // (three.js draws into a projection layer: see enter)
 const MIRRORLESS = /Android/i.test(navigator.userAgent) || standalone(); // (see mirror: a Quest's browser does not say Android)
-let viewScale = 1, viewScaled = 1;
+let viewScale = 1, viewScaled = 1, viewSharp = 1; // (viewSharp: the sharpness, where it is asked of the views rather than of the layer: see enter)
 function scaleViews() {
   if (!VIEW_SCALE || scaleViews.done) return;
   scaleViews.done = true;
   const pose = XRFrame.prototype.getViewerPose;
   XRFrame.prototype.getViewerPose = function (space) {
-    const p = pose.call(this, space);
-    if (p && (viewScale !== 1 || viewScaled !== 1)) { for (const v of p.views) v.requestViewportScale(viewScale); viewScaled = viewScale; }
+    const p = pose.call(this, space), k = viewScale * viewSharp;
+    if (p && (k !== 1 || viewScaled !== 1)) { for (const v of p.views) v.requestViewportScale(k); viewScaled = k; }
     return p;
   };
 }
