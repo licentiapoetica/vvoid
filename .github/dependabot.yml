@@ -1,0 +1,24 @@
+# Dependabot: vvoid's npm libraries, looked at once a week. (A plugin's own, plugins/<name>/package.json, are
+# in another repository and not seen from here.) Security fixes come on their own, whatever is said here,
+# once they are on in the repository's settings.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Europe/Berlin
+    # (a new version is let lie a week first: a bad or hijacked release is mostly found by then)
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: vvoid
+    groups:
+      # the small ones together; three and ruffle are 0.x, where a "minor" one may break: each on its own
+      small:
+        applies-to: version-updates
+        update-types: [minor, patch]
+        exclude-patterns: [three, "@ruffle-rs/ruffle"]
