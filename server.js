@@ -775,7 +775,10 @@ const server = http.createServer(async (req, res) => {
     // (its own paths, /plugins/<name>/, and its API, /api/<name>: that has no way in, and no files)
     const ofLocked = url.pathname.match(/^\/plugins\/([\w-]+)\/(.*)$/), ofApi = url.pathname.match(/^\/api\/([\w-]+)(\/.*)?$/);
     const lock = locks.get(ofLocked?.[1] ?? ofApi?.[1]);
-    if (lock && (await lock.guard(req, res, ofLocked ? decodeURIComponent(ofLocked[2]) : `/api${url.pathname.slice(4)}`, (rel) => (ofLocked ? publicFile(lock.name, rel) : false)))) return;
+    // (a slash written %2F is left so: undone here, "media/1%2F..%2Fclient.js" would be a public file to the lock, and
+    // still media/ to the plugin)
+    const plain = (rel) => (/%2f|%5c/i.test(rel) ? rel : decodeURIComponent(rel));
+    if (lock && (await lock.guard(req, res, ofLocked ? plain(ofLocked[2]) : `/api${url.pathname.slice(4)}`, (rel) => (ofLocked ? publicFile(lock.name, rel) : false)))) return;
     // a portal's own word (see VANITY): /<word>, straight to it (/?p=<its name>, the rest of the address kept). Before
     // the plugins, so one passing a whole other site through on vvoid's address does not take it; never a framed page's
     const word = (req.method === "GET" || req.method === "HEAD") && req.headers["sec-fetch-dest"] !== "iframe" && url.pathname.match(/^\/([a-z0-9][a-z0-9-]{0,39})\/?$/i);
@@ -914,8 +917,16 @@ const server = http.createServer(async (req, res) => {
 if (client) await client.models.retrieve(MODEL).catch((err) => noteFailure(err, "startup check:"));
 
 server.on("upgrade", (req, socket, head) => {
+  // (one gone before it is answered, or refused: node leaves its errors to us, and one unheard would end vvoid)
+  socket.on("error", () => socket.destroy());
+  let pathname;
+  try {
+    pathname = new URL(req.url, "http://localhost").pathname; // (as the plugins may read it: /./plugins/... too)
+  } catch {
+    return void socket.destroy();
+  }
   // (a locked plugin's websockets, only with its session)
-  const lock = locks.get(req.url.match(/^\/(?:plugins|api)\/([\w-]+)(?:[/?]|$)/)?.[1]);
+  const lock = locks.get(pathname.match(/^\/(?:plugins|api)\/([\w-]+)(?:\/|$)/)?.[1]);
   if (lock && !lock.open(req)) return void socket.end("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
   try {
     for (const plugin of serverPlugins) if (plugin.upgrade?.(req, socket, head)) return;
