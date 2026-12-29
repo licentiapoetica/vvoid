@@ -13,7 +13,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.131.0",
     "@ruffle-rs/ruffle": "^0.6.0",
-    "@simplewebauthn/server": "13.3.3",
+    "@simplewebauthn/server": "14.2.1",
     "three": "^0.186.1",
     "zod": "^4.6.5"
   },
