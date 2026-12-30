@@ -156,7 +156,7 @@ Open source, and with thanks to the people who made it:
 |---|---|---|
 | [three.js](https://threejs.org) | MIT | the whole picture: the void, what stands in it, the glow |
 | [Ruffle](https://ruffle.rs) | MIT / Apache-2.0 | Flash, played again, in the plugins' dimensions |
-| [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript) | MIT | how the server asks Claude, who dreams the places |
+| [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript) | Apache-2.0 | how the server asks Claude, who dreams the places |
 | [Zod](https://zod.dev) | MIT | the shape a dreamt place has to have |
 | [Node.js](https://nodejs.org) | MIT | the server |
 | [Puppeteer](https://pptr.dev) | Apache-2.0 | vvoid driven headless: its tests, and stills of it |
