@@ -14,7 +14,7 @@
     "@anthropic-ai/sdk": "^1.25.0",
     "@ruffle-rs/ruffle": "^0.8.0",
     "@simplewebauthn/server": "14.2.1",
-    "three": "^0.186.1",
+    "three": "^0.188.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
